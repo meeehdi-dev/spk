@@ -477,7 +477,8 @@ Admins also manage channels (create, rename, delete, reorder text and voice chan
 - **Dockerfile**, 2 stages on `node:lts-slim`:
   1. **Build:** `pnpm install` (with build tools for `better-sqlite3`), `nuxt build`.
   2. **Runtime:** copies `.output`, installs `curl`, runs as a non-root user, `HEALTHCHECK CMD curl -fsS http://localhost:3000/api/health`.
-- **`GET /api/health`:** runs `select 1` on SQLite. Returns `200 { ok: true }`, or 503.
+- **`GET /api/health`:** process-only, no database work. Returns `200 { status: "ok" }`.
+- **`GET /api/health/db`:** internal only (404 with `X-Forwarded-For` or a non-localhost `Host`). Runs `select 1` on SQLite. Returns `200 { status: "ok" }` or `503 { status: "error" }`. Never used by Docker or Coolify.
 - **Reverse proxy:** any proxy that handles HTTPS and WebSockets (e.g. Coolify's built-in Traefik, Caddy, nginx).
 - **Persistent volume** at `/app/data` for the SQLite file. The image has no `VOLUME` and refuses to start if nothing is mounted there, so a missing volume can't silently lose data. A bind-mounted host folder must be writable by UID 1000 (`node`).
 - **LiveKit:** a separate Docker Compose service (`network_mode: host`, `deploy/livekit/`). The proxy sends `rtc.chat.example.com` to port 7880. Embedded TURN on UDP 3478 only.
